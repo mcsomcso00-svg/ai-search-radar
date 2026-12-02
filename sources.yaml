@@ -1,0 +1,93 @@
+# Add or remove sources freely. type: rss | reddit
+# keywords pre-filter noisy sources (reddit / hn) before spending AI tokens
+keywords:
+  - seo
+  - geo
+  - generative engine
+  - ai overview
+  - ai mode
+  - ai search
+  - chatgpt
+  - perplexity
+  - gemini
+  - claude
+  - llm
+  - openai
+  - anthropic
+  - google search
+  - core update
+  - llms.txt
+  - schema
+  - citation
+  - answer engine
+  - agent
+
+feeds:
+  # --- SEO / GEO news ---
+  # Search Engine Land blocks bots, so read it through Google News
+  - {name: Search Engine Land, type: rss, url: "https://news.google.com/rss/search?q=site:searchengineland.com+when:3d&hl=en-US&gl=US&ceid=US:en"}
+  - {name: Search Engine Journal, type: rss, url: "https://www.searchenginejournal.com/feed/"}
+  - {name: Search Engine Roundtable, type: rss, url: "https://feeds.feedburner.com/seroundtable"}
+  - {name: Google Search Central Blog, type: rss, url: "https://developers.google.com/search/blog/feed.xml"}
+  - {name: Ahrefs Blog, type: rss, url: "https://ahrefs.com/blog/feed/"}
+  - {name: Semrush Blog, type: rss, url: "https://www.semrush.com/blog/feed/"}
+  - {name: Moz Blog, type: rss, url: "https://moz.com/posts/rss/blog"}
+  # --- AI news ---
+  - {name: OpenAI News, type: rss, url: "https://openai.com/news/rss.xml"}
+  - {name: Google AI Blog, type: rss, url: "https://blog.google/technology/ai/rss/"}
+  - {name: Hugging Face Blog, type: rss, url: "https://huggingface.co/blog/feed.xml"}
+  - {name: TechCrunch AI, type: rss, url: "https://techcrunch.com/category/artificial-intelligence/feed/"}
+  - {name: The Verge AI, type: rss, url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"}
+  - {name: MIT Tech Review AI, type: rss, url: "https://www.technologyreview.com/topic/artificial-intelligence/feed"}
+  # --- Medium (tag feeds) ---
+  - {name: Medium - GEO, type: rss, url: "https://medium.com/feed/tag/generative-engine-optimization"}
+  - {name: Medium - SEO, type: rss, url: "https://medium.com/feed/tag/seo"}
+  - {name: Medium - AI Search, type: rss, url: "https://medium.com/feed/tag/ai-search"}
+  # --- Google News topic searches (wide net) ---
+  - {name: News - Generative Engine Optimization, type: rss, url: "https://news.google.com/rss/search?q=%22generative+engine+optimization%22+OR+%22AI+Overviews%22+when:3d&hl=en-US&gl=US&ceid=US:en"}
+  - {name: News - Google algorithm update, type: rss, url: "https://news.google.com/rss/search?q=%22Google+core+update%22+OR+%22AI+Mode%22+when:3d&hl=en-US&gl=US&ceid=US:en"}
+  # --- AEO: answer engines, structured data, snippets ---
+  - {name: Schema App, type: rss, max_age_hours: 240, url: "https://www.schemaapp.com/feed/"}
+  - {name: Yoast, type: rss, max_age_hours: 240, url: "https://yoast.com/feed/"}
+  - {name: Backlinko, type: rss, max_age_hours: 240, url: "https://backlinko.com/feed"}
+  - {name: Neil Patel, type: rss, max_age_hours: 240, url: "https://neilpatel.com/blog/feed/"}
+  - {name: News - AEO / Snippets / Schema, type: rss, max_age_hours: 168, url: "https://news.google.com/rss/search?q=%22answer+engine+optimization%22+OR+%22featured+snippets%22+OR+%22schema+markup%22+when:7d&hl=en-US&gl=US&ceid=US:en"}
+  # --- SXO: search experience, UX, CRO, page experience ---
+  - {name: Nielsen Norman Group, type: rss, max_age_hours: 240, url: "https://www.nngroup.com/feed/rss/"}
+  - {name: Baymard Institute, type: rss, max_age_hours: 240, url: "https://baymard.com/blog.atom"}
+  - {name: Smashing Magazine, type: rss, max_age_hours: 240, url: "https://www.smashingmagazine.com/feed/"}
+  - {name: web.dev, type: rss, max_age_hours: 240, url: "https://web.dev/feed.xml"}
+  - {name: UX Collective, type: rss, max_age_hours: 240, url: "https://uxdesign.cc/feed"}
+  - {name: Medium - User Experience, type: rss, max_age_hours: 168, url: "https://medium.com/feed/tag/user-experience"}
+  - {name: News - SXO / Core Web Vitals / CRO, type: rss, max_age_hours: 168, url: "https://news.google.com/rss/search?q=%22search+experience+optimization%22+OR+%22Core+Web+Vitals%22+OR+%22conversion+rate+optimization%22+when:7d&hl=en-US&gl=US&ceid=US:en"}
+  # --- AI: official lab / company blogs (Anthropic, xAI, DeepSeek publish no RSS, so they use Google News below) ---
+  - {name: Google DeepMind, type: rss, url: "https://deepmind.google/blog/rss.xml"}
+  - {name: Google Gemini Blog, type: rss, url: "https://blog.google/products/gemini/rss/"}
+  - {name: Google Research, type: rss, filter: true, url: "https://research.google/blog/rss/"}
+  - {name: Mistral AI, type: rss, url: "https://mistral.ai/rss.xml"}
+  - {name: Microsoft Research, type: rss, filter: true, url: "https://www.microsoft.com/en-us/research/feed/"}
+  - {name: NVIDIA Blog, type: rss, filter: true, url: "https://blogs.nvidia.com/feed/"}
+  - {name: AWS Machine Learning, type: rss, filter: true, url: "https://aws.amazon.com/blogs/machine-learning/feed/"}
+  - {name: News - Anthropic / Claude, type: rss, url: "https://news.google.com/rss/search?q=Anthropic+OR+%22Claude+Opus%22+OR+%22Claude+Sonnet%22+when:3d&hl=en-US&gl=US&ceid=US:en"}
+  - {name: News - xAI / Grok, type: rss, url: "https://news.google.com/rss/search?q=xAI+OR+Grok+when:3d&hl=en-US&gl=US&ceid=US:en"}
+  - {name: News - DeepSeek / Qwen / Kimi, type: rss, url: "https://news.google.com/rss/search?q=DeepSeek+OR+Qwen+OR+%22Moonshot+AI%22+when:3d&hl=en-US&gl=US&ceid=US:en"}
+  - {name: News - Meta AI / Llama, type: rss, url: "https://news.google.com/rss/search?q=%22Meta+AI%22+OR+Llama+when:3d&hl=en-US&gl=US&ceid=US:en"}
+  - {name: News - New model releases, type: rss, url: "https://news.google.com/rss/search?q=%22new+model%22+(GPT+OR+Claude+OR+Gemini+OR+Llama+OR+DeepSeek+OR+Qwen+OR+Grok)+when:3d&hl=en-US&gl=US&ceid=US:en"}
+  # --- AI: media ---
+  - {name: Ars Technica AI, type: rss, url: "https://arstechnica.com/ai/feed/"}
+  - {name: Wired AI, type: rss, url: "https://www.wired.com/feed/tag/ai/latest/rss"}
+  - {name: ZDNet AI, type: rss, url: "https://www.zdnet.com/topic/artificial-intelligence/rss.xml"}
+  - {name: CNBC Tech, type: rss, filter: true, url: "https://www.cnbc.com/id/19854910/device/rss/rss.html"}
+  - {name: The Decoder, type: rss, url: "https://the-decoder.com/feed/"}
+  - {name: MarkTechPost, type: rss, url: "https://www.marktechpost.com/feed/"}
+  # --- AI: newsletters and expert blogs ---
+  - {name: Import AI, type: rss, max_age_hours: 168, url: "https://importai.substack.com/feed"}
+  - {name: Latent Space, type: rss, max_age_hours: 168, url: "https://www.latent.space/feed"}
+  - {name: Ben's Bites, type: rss, max_age_hours: 168, url: "https://www.bensbites.com/feed"}
+  - {name: Last Week in AI, type: rss, max_age_hours: 168, url: "https://lastweekin.ai/feed"}
+  - {name: Simon Willison, type: rss, url: "https://simonwillison.net/atom/everything/"}
+  # Reddit is disabled: it blocks unauthenticated bots (403/429). Can be added later with a free API key.
+
+hn:
+  queries: ["SEO", "AI search", "generative engine", "LLM", "Claude", "ChatGPT"]
+  min_points: 30
