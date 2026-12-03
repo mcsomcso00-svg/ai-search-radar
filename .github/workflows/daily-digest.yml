@@ -39,7 +39,7 @@ jobs:
         run: python main.py
 
       - name: Build dashboard
-        run: python build_dashboard.py --full --out site/index.html
+        run: python build_dashboard.py --days 14 --cap 900 --out site/index.html
 
       # Persist the database so items are never re-processed or re-sent
       - name: Save database
