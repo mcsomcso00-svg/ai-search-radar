@@ -350,7 +350,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
 
   <div class="tools">
     <label class="search"><svg class="i"><use href="#i-search"/></svg>
-      <input id="q" type="search" placeholder="搜尋 Search…  (AI Overviews, core update, Claude)" aria-label="Search">
+      <input id="q" type="search" placeholder="搜尋標題、內容、網址或來源 Search title, text, URL or source…" aria-label="Search">
     </label>
     <select id="range" aria-label="Date range">
       <option value="1">24h</option><option value="3" selected>3d</option><option value="7">7d</option><option value="0">All</option>
@@ -475,9 +475,9 @@ function base(){
   const now = Date.now();
   const q = state.q.trim().toLowerCase();
   return items.filter(i =>
-    (!state.range || now - i.ts <= state.range*864e5 || !i.ts) &&
+    (!state.range || q || now - i.ts <= state.range*864e5 || !i.ts) &&
     (i.guessed || (i.score||0) >= state.min) &&
-    (!q || ((i.title||'')+' '+(i.title_zh||'')+' '+(i.snippet||'')+' '+(i.summary_zh||'')+' '+(i.summary_en||'')).toLowerCase().includes(q)));
+    (!q || ((i.title||'')+' '+(i.title_zh||'')+' '+(i.snippet||'')+' '+(i.summary_zh||'')+' '+(i.summary_en||'')+' '+(i.url||'')+' '+(i.source||'')).toLowerCase().includes(q)));
 }
 
 // ---------- renders
