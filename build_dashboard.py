@@ -188,6 +188,12 @@ section.sec{margin-bottom:44px}
 .more{display:block;margin:16px auto 0;min-height:44px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
 .more:hover{border-color:var(--c)}
 
+/* archive bar */
+.archive{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;background:var(--surface);border:1px dashed var(--line);border-radius:12px}
+.archive[hidden]{display:none}
+.archive .al{font-weight:700;font-size:13px;color:var(--ink-2)}
+.archive .an{font-size:12px;color:var(--muted);margin-left:auto}
+.archbtn:disabled{opacity:.75;cursor:default}
 /* per-section date filter */
 .chip-label{display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;color:var(--muted);min-width:34px}
 .chips.dates{margin-bottom:10px}
@@ -364,6 +370,8 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
 
   <div class="kpis" id="kpis"></div>
 
+  <div class="archive" id="archiveBar" hidden></div>
+
   <div class="tools">
     <label class="search"><svg class="i"><use href="#i-search"/></svg>
       <input id="q" type="search" placeholder="搜尋標題、內容、網址或來源 Search title, text, URL or source…" aria-label="Search">
@@ -448,10 +456,10 @@ function guess(it){
   if (SEARCH_RE.test(t)) return ['search','SEO'];
   return ['ai','Other AI'];
 }
-let items = [], analyzedCount = 0, byId = {}, sums = [];
+let items = [], analyzedCount = 0, byId = {}, sums = [], archiveItems = [];
 function setData(P){
   D = P;
-  items = P.items.map(it => {
+  items = P.items.concat(archiveItems).map(it => {
     const o = {...it};
     o.ts = Date.parse(it.published || it.fetched_at || '') || 0;
     o.guessed = !it.analyzed;
@@ -459,7 +467,7 @@ function setData(P){
     return o;
   }).filter(o => o.section === 'search' || o.section === 'ai');
   analyzedCount = P.items.filter(i => i.analyzed).length;
-  byId = {}; P.items.forEach(i => byId[i.id] = i);
+  byId = {}; P.items.concat(archiveItems).forEach(i => byId[i.id] = i);
   sums = P.summaries || [];
   noticeUpdate();
   $('stamp').textContent = P.generated || '';
@@ -650,8 +658,9 @@ function section(S, all){
   if (specific && !keys.includes(selD)) keys.push(selD);
   // a date picker reaches any older day that has news
   const allKeys = [...new Set(mine.filter(r => r.ts).map(r => dayKey(r.ts)))].sort();
-  const picker = allKeys.length > 7
-    ? `<label class="datepick"><span class="zh">選擇日期</span><span class="en">Pick a date</span><input type="date" data-s="${S.id}" min="${allKeys[0]}" max="${allKeys[allKeys.length-1]}" value="${specific ? selD : ''}" aria-label="Pick a date for ${S.en}"></label>`
+  const arch = D.archive || [], minKey = [allKeys[0], arch.length ? arch[0].from : null].filter(Boolean).sort()[0];
+  const picker = (allKeys.length > 7 || arch.length)
+    ? `<label class="datepick"><span class="zh">選擇日期</span><span class="en">Pick a date</span><input type="date" data-s="${S.id}" min="${minKey}" max="${allKeys[allKeys.length-1]}" value="${specific ? selD : ''}" aria-label="Pick a date for ${S.en}"></label>`
     : '';
   const dchips = [
     ['range', '範圍內', 'In range', topicRows.filter(r => inDate(r, 'range')).length],
@@ -687,6 +696,7 @@ function section(S, all){
     ${shown.length > lim ? `<button class="more" data-more="${S.id}"><span class="zh">顯示更多（還有 ${shown.length-lim} 篇）</span><span class="en">Show more (${shown.length-lim})</span></button>` : ''}`;
 }
 function render(){
+  archiveBar();
   kpis(base()); days(base()); keywords(base());   // overview follows the global range
   const all = baseAll();                           // sections apply their own date filter
   SECTIONS.forEach(S => section(S, all));
@@ -702,11 +712,46 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const so = e.target.closest('.sec-sort'); if (so) { state.sort[so.dataset.s] = so.value; state.limit[so.dataset.s] = 12; render(); }
-  const dp = e.target.closest('.datepick input'); if (dp) { state.date[dp.dataset.s] = dp.value || 'range'; state.limit[dp.dataset.s] = 12; render(); }
+  const dp = e.target.closest('.datepick input');
+  if (dp) {
+    const v = dp.value, sec = dp.dataset.s;
+    const arch = (D.archive || []).find(a => v && v.slice(0, 7) === a.month);
+    const go = () => { state.date[sec] = v || 'range'; state.limit[sec] = 12; render(); };
+    if (arch && !loadedMonths.has(arch.month)) loadMonth(arch.month).then(ok => ok && go()); else go();
+  }
 });
-setData(D);
-render();
-insRender();
+// ---------- older news (monthly archive files stored in the repo)
+const loadedMonths = new Set(), loadingMonths = new Set();
+function archiveBar(){
+  const el = $('archiveBar'), arch = D.archive || [];
+  if (!arch.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<span class="al"><span class="zh">更早的新聞</span><span class="en">Older news</span></span>` + arch.map(a => {
+    const on = loadedMonths.has(a.month), busy = loadingMonths.has(a.month);
+    return `<button class="chip archbtn" data-m="${esc(a.month)}" ${on || busy ? 'disabled' : ''} aria-pressed="${on}"><span class="zh">${esc(a.month)}（${a.count} 篇）${on ? ' ✓ 已載入' : busy ? ' 載入中…' : ' 載入'}</span><span class="en">${esc(a.month)} (${a.count})${on ? ' ✓ loaded' : busy ? ' loading…' : ' load'}</span></button>`;
+  }).join('') + `<span class="an"><span class="zh">搜尋與日期選擇只涵蓋已載入的資料。</span><span class="en">Search and the date picker only cover loaded data.</span></span>`;
+}
+async function loadMonth(m){
+  if (loadedMonths.has(m)) return true;
+  const base = GH ? `https://raw.githubusercontent.com/${GH.owner}/${GH.repo}/HEAD/archive/` : null;
+  if (!base) { toast('封存資料只能在 GitHub Pages 網址上載入。', 'Archive data can only be loaded on the GitHub Pages site.'); return false; }
+  loadingMonths.add(m); archiveBar();
+  try {
+    const r = await fetch(`${base}${m}.json?ts=${Date.now()}`, {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const P = await r.json();
+    const known = new Set(D.items.concat(archiveItems).map(i => i.id));
+    archiveItems = archiveItems.concat(P.items.filter(i => !known.has(i.id)));
+    loadedMonths.add(m);
+    setData(D); render(); insRender();
+    toast(`已載入 ${m} 的 ${P.items.length} 篇新聞。`, `Loaded ${P.items.length} articles from ${m}.`);
+    return true;
+  } catch (e) {
+    toast(`無法載入 ${m} 的資料，請稍後再試。`, `Could not load ${m}. Please try again later.`);
+    return false;
+  } finally { loadingMonths.delete(m); archiveBar(); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('.archbtn'); if (b && !b.disabled) loadMonth(b.dataset.m); });
 
 // ---------- refresh (reload latest data, or run the workflow first when a token is saved)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -808,6 +853,11 @@ $('tokClear').onclick = () => { try { localStorage.removeItem('ghToken'); } catc
 const topBtn = $('totop');
 addEventListener('scroll', () => topBtn.classList.toggle('show', scrollY > 600), {passive:true});
 topBtn.onclick = () => scrollTo({top:0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+
+// ---------- first render (last, so every const above is initialised)
+setData(D);
+render();
+insRender();
 </script>
 </body>
 </html>
@@ -820,6 +870,7 @@ def main():
     ap.add_argument('--out', help='output path (default data/dashboard.html)')
     ap.add_argument('--days', type=int, help='how many days back to include')
     ap.add_argument('--cap', type=int, help='maximum number of items')
+    ap.add_argument('--archive-dir', help='write items older than the page window to monthly JSON files here')
     ap.add_argument('--per-day', type=int, help='keep only the top N items per day (small previews that still span many days)')
     args = ap.parse_args()
     out = Path(args.out) if args.out else OUT
@@ -839,6 +890,26 @@ def main():
         f"SELECT {sel} FROM items WHERE NOT (analyzed=1 AND section='other') "
         "AND datetime(COALESCE(published, fetched_at)) >= datetime('now','-" + str(days) + " days') "
         "ORDER BY COALESCE(published, fetched_at) DESC LIMIT " + str(cap))]
+    archive = []
+    if args.archive_dir:
+        adir = Path(args.archive_dir)
+        adir.mkdir(parents=True, exist_ok=True)
+        # everything relevant that did not make it into the page itself (older than the window, or beyond the cap)
+        in_page = {i["id"] for i in items}
+        old = [dict(r) for r in conn.execute(
+            f"SELECT {sel} FROM items WHERE NOT (analyzed=1 AND section='other') "
+            "ORDER BY COALESCE(published, fetched_at) DESC") if r["id"] not in in_page]
+        by_month = {}
+        for i in old:
+            d = (i["published"] or i["fetched_at"] or "")[:10]
+            i["snippet"] = (i["snippet"] or "")[: 100 if i["analyzed"] else 240]
+            if len(d) == 10:
+                by_month.setdefault(d[:7], []).append((d, i))
+        for month, rows in sorted(by_month.items()):
+            days_seen = sorted(d for d, _ in rows)
+            (adir / f"{month}.json").write_text(
+                json.dumps({"month": month, "items": [i for _, i in rows]}, ensure_ascii=False), encoding="utf-8")
+            archive.append({"month": month, "count": len(rows), "from": days_seen[0], "to": days_seen[-1]})
     summaries = []
     if conn.execute("SELECT name FROM sqlite_master WHERE name='summaries'").fetchone():
         for r in conn.execute("SELECT period, key, data FROM summaries ORDER BY key DESC"):
@@ -872,7 +943,7 @@ def main():
     with open(ROOT / "sources.yaml", encoding="utf-8") as f:
         keywords = yaml.safe_load(f).get("keywords", [])
     generated = datetime.now().strftime("%Y-%m-%d %H:%M")
-    data = {"items": items, "keywords": keywords, "summaries": summaries, "generated": generated}
+    data = {"items": items, "keywords": keywords, "summaries": summaries, "generated": generated, "archive": archive}
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = (TEMPLATE.replace("__DATA__", payload)
             .replace("__GENERATED__", generated)

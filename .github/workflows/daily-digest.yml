@@ -39,14 +39,15 @@ jobs:
         run: python main.py
 
       - name: Build dashboard
-        run: python build_dashboard.py --days 14 --cap 900 --out site/index.html
+        # the page holds the latest 14 days; older news goes to archive/*.json (kept in the repo, loaded on demand)
+        run: python build_dashboard.py --days 14 --cap 900 --archive-dir archive --out site/index.html
 
       # Persist the database so items are never re-processed or re-sent
       - name: Save database
         run: |
           git config user.name "radar-bot"
           git config user.email "radar-bot@users.noreply.github.com"
-          git add -f data/news.db
+          git add -f data/news.db archive
           git commit -m "Update news database" || echo "no changes"
           # if master moved while this run was working (or this is a re-run of an old commit), keep our newer database
           git pull --rebase -X theirs origin master
