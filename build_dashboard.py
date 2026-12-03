@@ -203,6 +203,32 @@ details.srcs{margin-top:14px}
 details.srcs summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);padding:8px 0;min-height:40px;list-style:revert}
 details.srcs summary:hover{color:var(--ink)}
 details.srcs ol{margin-top:8px}
+/* refresh */
+.rbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:11px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.rbtn:hover{filter:brightness(1.15)}
+.rbtn:disabled{opacity:.7;cursor:progress}
+.rbtn.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.rbtn.spin svg{animation:none}}
+.pop{position:absolute;top:calc(100% + 8px);right:20px;width:min(400px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.28);z-index:50;max-height:calc(100vh - 90px);overflow:auto}
+.pop[hidden]{display:none}
+.pop h3{margin:0 0 8px;font-size:15px}
+.pop p{margin:0 0 8px;font-size:13px;color:var(--ink-2);line-height:1.6}
+.pop p.en,.pop .sub{color:var(--muted)}
+.pop .steps{margin:8px 0 12px;padding-left:20px;font-size:13px;color:var(--ink-2);line-height:1.6}
+.pop .steps li{margin-bottom:6px}
+.pop a{color:var(--search)}
+.pop input{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:0 12px;font:inherit}
+.pop-act{display:flex;align-items:center;gap:8px;margin:10px 0}
+.btn1,.btn2{height:38px;padding:0 16px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid var(--line)}
+.btn1{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn2{background:var(--surface);color:var(--ink)}
+.tokstate{font-size:12.5px;color:var(--muted)}
+.pop .fine{font-size:12px;color:var(--muted);margin:6px 0 0}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:70;max-width:min(560px,calc(100vw - 32px));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:13.5px;line-height:1.55;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.toast .en{opacity:.8;font-size:12.5px}
+@media (max-width:480px){.rbtn .lbl{display:none}.pop{right:16px}}
 /* back to top */
 .totop{position:fixed;right:20px;bottom:24px;z-index:40;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
   background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);
@@ -270,6 +296,8 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
   <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
 </svg>
 
@@ -287,7 +315,22 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
       <button data-l="zh" aria-pressed="false">中文</button>
       <button data-l="en" aria-pressed="false">EN</button>
     </div>
+    <button class="rbtn" id="refresh" aria-label="Refresh / 更新"><svg class="i"><use href="#i-refresh"/></svg><span class="lbl"><span class="zh">更新</span><span class="en">Refresh</span></span></button>
+    <button class="icon-btn" id="rset" aria-label="Update settings / 更新設定" aria-expanded="false" title="更新設定 Update settings"><svg class="i"><use href="#i-gear"/></svg></button>
     <button class="icon-btn" id="theme" aria-label="Toggle theme"><svg class="i"><use href="#i-sun"/></svg></button>
+  </div>
+  <div class="pop" id="pop" hidden role="dialog" aria-label="Update settings">
+    <h3><span class="zh">立即更新設定</span><span class="en sub">Update on demand</span></h3>
+    <p class="zh">「更新」按鈕預設只會重新載入網站上最新的資料。若要按下去就立刻抓取新聞並重新分析，需要一組只能操作這個 repo 的 GitHub 權杖。</p>
+    <p class="en">By default Refresh only reloads the latest published data. To also collect and analyze new news on click, add a GitHub token that can only run this repo's workflow.</p>
+    <ol class="steps">
+      <li><span class="zh">開啟 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">建立細粒度權杖</a>，Repository access 只選這個 repo。</span><span class="en sub">Open the fine-grained token page and select only this repository.</span></li>
+      <li><span class="zh">Repository permissions → <b>Actions: Read and write</b>，其餘都不要勾。</span><span class="en sub">Repository permissions: Actions = Read and write, nothing else.</span></li>
+      <li><span class="zh">把產生的權杖貼在下面並儲存。</span><span class="en sub">Paste the token below and save.</span></li>
+    </ol>
+    <input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_..." aria-label="GitHub token">
+    <div class="pop-act"><button class="btn1" id="tokSave"><span class="zh">儲存</span><span class="en">Save</span></button><button class="btn2" id="tokClear"><span class="zh">清除</span><span class="en">Clear</span></button><span id="tokState" class="tokstate"></span></div>
+    <p class="fine"><span class="zh">權杖只存在這個瀏覽器的 localStorage，只會傳給 api.github.com，不會寫進網站或 repo。可隨時在 GitHub 撤銷。</span><span class="en sub">The token stays in this browser's localStorage, is only sent to api.github.com, and is never written to the site or repo. Revoke it on GitHub any time.</span></p>
   </div>
 </header>
 
@@ -296,7 +339,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
     <div>
       <h1><span class="zh">AI 與搜尋能見度情報</span><span class="en sub">AI &amp; Search Visibility Intelligence</span></h1>
     </div>
-    <div class="stamp"><span class="zh">更新時間</span><span class="en"> Updated</span> · __GENERATED__</div>
+    <div class="stamp"><span class="zh">更新時間</span><span class="en"> Updated</span> · <span id="stamp">__GENERATED__</span></div>
   </div>
   <div class="notice" id="notice" hidden>
     <svg class="i"><use href="#i-alert"/></svg>
@@ -353,10 +396,11 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
   <footer>AI Search Radar · __COUNT__ items in database</footer>
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button class="totop" id="totop" aria-label="Back to top / 回到頂部" title="回到頂部 Back to top"><svg class="i"><use href="#i-up"/></svg></button>
 <script id="data" type="application/json">__DATA__</script>
 <script>
-const D = JSON.parse(document.getElementById('data').textContent);
+let D = JSON.parse(document.getElementById('data').textContent);
 const SECTIONS = [
   {id:'search', cls:'s', zh:'搜尋能見度', en:'Search Visibility', desc:'SEO · GEO · AIO · AEO · SXO',
    topics:[['SEO','傳統搜尋優化'],['GEO','生成式引擎優化'],['AIO','AI 概覽'],['AEO','答案引擎優化'],['SXO','搜尋體驗優化']]},
@@ -380,15 +424,22 @@ function guess(it){
   if (SEARCH_RE.test(t)) return ['search','SEO'];
   return ['ai','Other AI'];
 }
-const items = D.items.map(it => {
-  const o = {...it};
-  o.ts = Date.parse(it.published || it.fetched_at || '') || 0;
-  o.guessed = !it.analyzed;
-  if (!it.analyzed || !it.section) { const g = guess(it); o.section = g[0]; o.topic = g[1]; }
-  return o;
-}).filter(o => o.section === 'search' || o.section === 'ai');
-const analyzedCount = D.items.filter(i => i.analyzed).length;
-const hidden = D.items.filter(i => i.analyzed && i.section === 'other').length;
+let items = [], analyzedCount = 0, byId = {}, sums = [];
+function setData(P){
+  D = P;
+  items = P.items.map(it => {
+    const o = {...it};
+    o.ts = Date.parse(it.published || it.fetched_at || '') || 0;
+    o.guessed = !it.analyzed;
+    if (!it.analyzed || !it.section) { const g = guess(it); o.section = g[0]; o.topic = g[1]; }
+    return o;
+  }).filter(o => o.section === 'search' || o.section === 'ai');
+  analyzedCount = P.items.filter(i => i.analyzed).length;
+  byId = {}; P.items.forEach(i => byId[i.id] = i);
+  sums = P.summaries || [];
+  noticeUpdate();
+  $('stamp').textContent = P.generated || '';
+}
 
 // ---------- theme / language
 try{const t=store.get('theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}
@@ -406,12 +457,17 @@ document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setLang(
 const sl = store.get('lang'); if (sl) setLang(sl);
 
 // ---------- notice
+function noticeUpdate(){
+const unanalyzed = D.items.length - analyzedCount;
 if (!analyzedCount) {
   $('notice').hidden = false;
   $('noticeText').innerHTML = '<span class="zh">尚未完成 AI 分析：目前分類為依關鍵字自動推測，無評分與中英摘要。執行分析後會自動更新。</span><span class="en sub">AI analysis has not run yet: sections are keyword guesses, with no scores or bilingual summaries.</span>';
-} else if (analyzedCount < D.items.length) {
+} else if (unanalyzed > 0) {
   $('notice').hidden = false;
-  $('noticeText').innerHTML = `<span class="zh">${D.items.length - analyzedCount} 篇尚未分析，以關鍵字推測分類。</span><span class="en sub">${D.items.length - analyzedCount} items not analyzed yet; sections are keyword guesses.</span>`;
+  $('noticeText').innerHTML = `<span class="zh">${unanalyzed} 篇尚未分析，以關鍵字推測分類。</span><span class="en sub">${unanalyzed} items not analyzed yet; sections are keyword guesses.</span>`;
+} else {
+  $('notice').hidden = true;
+}
 }
 
 // ---------- filters
@@ -470,8 +526,6 @@ document.addEventListener('focusout', hideTip);
 addEventListener('scroll', hideTip, {passive:true});
 
 // ---------- insights (daily / weekly / monthly summaries)
-const byId = {}; D.items.forEach(i => byId[i.id] = i);
-const sums = D.summaries || [];
 const ins = {period:'daily', key:null};
 function insRender(){
   const list = sums.filter(s => s.period === ins.period).sort((a,b) => b.key.localeCompare(a.key));
@@ -572,8 +626,105 @@ document.addEventListener('click', e => {
   const m = e.target.closest('[data-more]'); if (m) { state.limit[m.dataset.more] += 12; render(); return; }
   const k = e.target.closest('.kwrow'); if (k) { state.q = k.dataset.k; $('q').value = k.dataset.k; render(); $('search').scrollIntoView(); }
 });
+setData(D);
 render();
 insRender();
+
+// ---------- refresh (reload latest data, or run the workflow first when a token is saved)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const btn = $('refresh'), lbl = btn.querySelector('.lbl');
+const GH = (() => { const m = location.hostname.match(/^([^.]+)\.github\.io$/), seg = location.pathname.split('/').filter(Boolean)[0]; return m && seg ? {owner:m[1], repo:seg} : null; })();
+const WORKFLOW = 'daily-digest.yml';
+let busy = false, toastT = null;
+function toast(zh, en, ms){
+  const t = $('toast'); t.innerHTML = `<div class="zh">${esc(zh)}</div><div class="en">${esc(en)}</div>`;
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 6000);
+}
+function setBusy(b, zh, en){
+  busy = b; btn.disabled = b; btn.classList.toggle('spin', b);
+  lbl.innerHTML = b ? `<span class="zh">${zh}</span><span class="en">${en}</span>` : '<span class="zh">更新</span><span class="en">Refresh</span>';
+}
+async function fetchLatest(){
+  const r = await fetch('data.json?ts=' + Date.now(), {cache:'no-store'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function applyPayload(P){
+  const before = D.generated, known = new Set(D.items.map(i => i.id));
+  const fresh = P.items.filter(i => !known.has(i.id)).length;
+  setData(P); render(); insRender();
+  return {changed: P.generated !== before, fresh};
+}
+const token = () => store.get('ghToken');
+async function runUpdate(tok){
+  const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}${path}`, {...opt, headers:{Authorization:'Bearer ' + tok, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'}});
+  const t0 = Date.now() - 20000, fmt = s => Math.floor(s/60) + ':' + String(s % 60).padStart(2, '0');
+  setBusy(true, '啟動中', 'Starting');
+  const info = await api('');
+  if (!info.ok) throw Object.assign(new Error('auth'), {auth:true});
+  const branch = (await info.json()).default_branch;
+  const d = await api(`/actions/workflows/${WORKFLOW}/dispatches`, {method:'POST', body: JSON.stringify({ref: branch})});
+  if (d.status !== 204) throw Object.assign(new Error('dispatch ' + d.status), {auth: d.status === 401 || d.status === 403 || d.status === 404});
+  const started = Date.now();
+  for (let i = 0; i < 90; i++) {
+    await sleep(8000);
+    const el = fmt(Math.round((Date.now() - started) / 1000));
+    const j = await (await api('/actions/runs?event=workflow_dispatch&per_page=5')).json();
+    const run = (j.workflow_runs || []).find(x => Date.parse(x.created_at) >= t0);
+    if (!run) { setBusy(true, `排隊中 ${el}`, `Queued ${el}`); continue; }
+    setBusy(true, `執行中 ${el}`, `Running ${el}`);
+    if (run.status === 'completed') {
+      if (run.conclusion !== 'success') throw new Error('workflow ' + run.conclusion);
+      break;
+    }
+    if (i === 89) throw new Error('timeout');
+  }
+  setBusy(true, '發布中', 'Publishing');
+  for (let k = 0; k < 12; k++) {          // wait for GitHub Pages to serve the new data
+    const P = await fetchLatest();
+    if (P.generated !== D.generated) return P;
+    await sleep(6000);
+  }
+  return fetchLatest();
+}
+async function refreshNow(){
+  if (busy) return;
+  if (location.protocol === 'file:') { location.reload(); return; }
+  const tok = GH && token();
+  try {
+    let P;
+    if (tok) P = await runUpdate(tok); else { setBusy(true, '載入中', 'Loading'); P = await fetchLatest(); }
+    const r = applyPayload(P);
+    if (r.changed) toast(`已載入新資料：新增 ${r.fresh} 篇文章（更新於 ${P.generated}）`, `Loaded new data: ${r.fresh} new article(s) (updated ${P.generated})`);
+    else toast(`目前已是最新版本（更新於 ${P.generated}）。${tok ? '' : '想按下去就立即抓取新聞，請到右側齒輪設定權杖。'}`, `Already up to date (updated ${P.generated}). ${tok ? '' : 'To collect new news on click, add a token in the gear menu.'}`);
+  } catch (e) {
+    if (e.auth) { toast('GitHub 權杖無效或權限不足，請到齒輪設定重新建立（需要 Actions: Read and write）。', 'GitHub token is invalid or lacks permission. Recreate it in the gear menu (Actions: Read and write).', 9000); openPop(true); }
+    else toast('更新失敗，請稍後再試。', 'Refresh failed. Please try again later.');
+  } finally { setBusy(false); }
+}
+btn.onclick = refreshNow;
+
+// settings popover
+const pop = $('pop'), gear = $('rset');
+function openPop(open){
+  pop.hidden = !open; gear.setAttribute('aria-expanded', String(open));
+  if (open) { $('tok').value = ''; tokState(); }
+}
+function tokState(){
+  $('tokState').innerHTML = !GH ? '<span class="zh">僅在 GitHub Pages 網址上可用</span><span class="en"> Only on the GitHub Pages site</span>'
+    : token() ? '<span class="zh">已儲存權杖 ✓</span><span class="en"> Token saved</span>' : '<span class="zh">尚未設定</span><span class="en"> Not set</span>';
+}
+gear.onclick = e => { e.stopPropagation(); openPop(pop.hidden); };
+document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== gear) openPop(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { openPop(false); gear.focus(); } });
+$('tokSave').onclick = async () => {
+  const v = $('tok').value.trim(); if (!v || !GH) return;
+  const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}/actions/workflows/${WORKFLOW}`, {headers:{Authorization:'Bearer ' + v, Accept:'application/vnd.github+json'}}).catch(() => null);
+  if (!r || !r.ok) { toast('這組權杖無法存取此 repo 的 Actions，請檢查權限。', 'This token cannot access the Actions of this repo. Check its permissions.', 8000); return; }
+  store.set('ghToken', v); $('tok').value = ''; tokState();
+  toast('已儲存。之後按「更新」會立即抓取新聞並重新分析（約數分鐘）。', 'Saved. Refresh will now collect and analyze new news (takes a few minutes).', 8000);
+};
+$('tokClear').onclick = () => { try { localStorage.removeItem('ghToken'); } catch (e) {} tokState(); toast('已清除權杖。', 'Token removed.'); };
 
 // ---------- back to top
 const topBtn = $('totop');
@@ -630,12 +781,16 @@ def main():
         i["snippet"] = (i["snippet"] or "")[: 100 if i["analyzed"] else 240]
     with open(ROOT / "sources.yaml", encoding="utf-8") as f:
         keywords = yaml.safe_load(f).get("keywords", [])
-    payload = json.dumps({"items": items, "keywords": keywords, "summaries": summaries}, ensure_ascii=False).replace("</", "<\\/")
+    generated = datetime.now().strftime("%Y-%m-%d %H:%M")
+    data = {"items": items, "keywords": keywords, "summaries": summaries, "generated": generated}
+    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = (TEMPLATE.replace("__DATA__", payload)
-            .replace("__GENERATED__", datetime.now().strftime("%Y-%m-%d %H:%M"))
+            .replace("__GENERATED__", generated)
             .replace("__COUNT__", str(total)))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
+    # the page re-fetches this file when the Refresh button is pressed
+    out.with_name("data.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     print(f"Dashboard saved: {out}")
 
 

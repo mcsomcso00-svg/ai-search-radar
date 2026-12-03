@@ -63,6 +63,13 @@ feeds:
   # --- AI: official lab / company blogs (Anthropic, xAI, DeepSeek publish no RSS, so they use Google News below) ---
   - {name: Google DeepMind, type: rss, url: "https://deepmind.google/blog/rss.xml"}
   - {name: Google Gemini Blog, type: rss, url: "https://blog.google/products/gemini/rss/"}
+  # blog.google: the whole-site feed is broad (Pixel, Chrome, ...), so it is keyword-filtered
+  - {name: Google Blog, type: rss, filter: true, url: "https://blog.google/rss/"}
+  - {name: Google Blog - Search, type: rss, url: "https://blog.google/products/search/rss/"}
+  - {name: Google Blog - Ads & Commerce, type: rss, filter: true, url: "https://blog.google/products/ads-commerce/rss/"}
+  - {name: Google Blog - Developers, type: rss, filter: true, url: "https://blog.google/technology/developers/rss/"}
+  - {name: Google Blog - Research, type: rss, filter: true, url: "https://blog.google/technology/research/rss/"}
+  - {name: Google Blog - Safety & Security, type: rss, filter: true, url: "https://blog.google/technology/safety-security/rss/"}
   - {name: Google Research, type: rss, filter: true, url: "https://research.google/blog/rss/"}
   - {name: Mistral AI, type: rss, url: "https://mistral.ai/rss.xml"}
   - {name: Microsoft Research, type: rss, filter: true, url: "https://www.microsoft.com/en-us/research/feed/"}
