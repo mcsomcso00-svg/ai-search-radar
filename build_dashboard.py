@@ -214,7 +214,6 @@ section.sec{margin-bottom:44px}
 .ctip .tr b{margin-left:auto;padding-left:16px;font-variant-numeric:tabular-nums}
 .ctip .tt{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}
 .legend .lg-ma{width:16px;height:0;border-top:2px dashed var(--warn);border-radius:0;display:inline-block}
-#maLegend[hidden]{display:none}
 @media (max-width:480px){.chartbox{height:210px}}
 /* chart window */
 .tseg{margin-left:auto;display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:2px}
@@ -427,9 +426,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
       <div class="chartbox" id="days"></div>
       <div class="legend">
         <span><i style="background:var(--search)"></i><span class="zh">搜尋能見度</span><span class="en">Search</span></span>
-        <span><i style="background:var(--ai)"></i><span class="zh">AI 動態</span><span class="en">AI News</span></span>
-        <span id="maLegend"><i class="lg-ma"></i><span class="zh">7 日平均（合計）</span><span class="en">7-day average (total)</span></span>
-      </div>
+        <span><i style="background:var(--ai)"></i><span class="zh">AI 動態</span><span class="en">AI News</span></span>      </div>
     </div>
     <div class="panel">
       <h3><svg class="i"><use href="#i-search"/></svg><span class="zh">熱門關鍵字（點擊搜尋）</span><span class="en">Top keywords</span><span class="tseg" role="group" aria-label="Window"><button data-t="7" aria-pressed="false">7天 7d</button><button data-t="30" aria-pressed="false">30天 30d</button><button data-t="all" aria-pressed="true">全部 All</button></span></h3>
@@ -593,10 +590,6 @@ function days(){
                   : `<path class="bs" d="${roundTop(+x, y(s), bw, base - y(s), r)}"/>`;
     if ((ks.length - 1 - i) % step === 0) g += `<text class="xtick" x="${cx(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${+k.slice(5, 7)}/${+k.slice(8)}</text>`;
   });
-  if (ks.length >= 10) {                                                 // 7-day moving average of the total
-    const pts = ks.map((k, i) => { const w = tot.slice(Math.max(0, i - 6), i + 1); return `${cx(i).toFixed(1)},${y(w.reduce((p, q) => p + q, 0) / w.length).toFixed(1)}`; });
-    g += `<polyline class="ma" points="${pts.join(' ')}"/>`;
-  }
   ks.forEach((k, i) => { g += `<rect class="hit" tabindex="0" data-i="${i}" x="${(m.l + band * i).toFixed(1)}" y="${m.t}" width="${band.toFixed(1)}" height="${ih}" aria-label="${k}: Search ${st[k].s}, AI ${st[k].a}"/>`; });
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily article volume">${g}</svg><div class="ctip" role="tooltip"></div>`;
   chart = {ks, st, y, cx, W, box};
@@ -607,9 +600,7 @@ function days(){
   $('chartSum').innerHTML = `<span><span class="zh">${ks.length} 天合計</span><span class="en">${ks.length}-day total</span> <b>${T}</b></span>
     <span><span class="zh">日均</span><span class="en">Daily avg</span> <b>${Math.round(T / ks.length)}</b></span>
     <span><i class="sw" style="background:var(--search)"></i><span class="zh">搜尋</span><span class="en">Search</span> <b>${S}</b> (${pct(S)}%)</span>
-    <span><i class="sw" style="background:var(--ai)"></i>AI <b>${A}</b> (${pct(A)}%)</span>`;
-  $('maLegend').hidden = ks.length < 10;
-}
+    <span><i class="sw" style="background:var(--ai)"></i>AI <b>${A}</b> (${pct(A)}%)</span>`;}
 function niceMax(v){
   if (v <= 5) return 5;
   const p = Math.pow(10, Math.floor(Math.log10(v)));
