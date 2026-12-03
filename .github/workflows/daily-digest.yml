@@ -2,7 +2,9 @@ name: Daily AI + GEO/SEO radar
 
 on:
   schedule:
-    - cron: "0 0 * * *"   # 00:00 UTC = 08:00 HKT, every day
+    # GitHub often delays or drops runs scheduled at the top of the hour, so use odd minutes.
+    - cron: "17 23 * * *"  # 23:17 UTC = 07:17 HKT, ready by ~08:00
+    - cron: "43 1 * * *"   # 01:43 UTC = 09:43 HKT, backup in case the first one is skipped
   workflow_dispatch: {}
 
 permissions:
