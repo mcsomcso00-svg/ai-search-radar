@@ -34,11 +34,17 @@ def _matches(text, keywords):
     return any(k.lower() in low for k in keywords)
 
 
-def collect_feed(feed, keywords, cutoff):
-    if feed.get("max_age_hours"):  # slow-posting blogs get a longer lookback window
+def collect_feed(feed, keywords, cutoff, override=True):
+    if override and feed.get("max_age_hours"):  # slow-posting blogs get a longer lookback window
         cutoff = datetime.now(timezone.utc) - timedelta(hours=feed["max_age_hours"])
     for attempt in range(3):
-        resp = requests.get(feed["url"], headers={"User-Agent": UA}, timeout=20)
+        try:
+            resp = requests.get(feed["url"], headers={"User-Agent": UA}, timeout=20)
+        except requests.ConnectionError:  # some sites drop the first connection; retry
+            if attempt < 2:
+                time.sleep(4 * (attempt + 1))
+                continue
+            raise
         if resp.status_code == 429 and attempt < 2:  # rate limited (Google News): wait and retry
             time.sleep(12 * (attempt + 1))
             continue

@@ -28,7 +28,9 @@ feeds:
   - {name: Search Engine Land, type: rss, url: "https://news.google.com/rss/search?q=site:searchengineland.com+when:3d&hl=en-US&gl=US&ceid=US:en"}
   - {name: Search Engine Journal, type: rss, url: "https://www.searchenginejournal.com/feed/"}
   - {name: Search Engine Roundtable, type: rss, url: "https://feeds.feedburner.com/seroundtable"}
-  - {name: Google Search Central Blog, type: rss, url: "https://developers.google.com/search/blog/feed.xml"}
+  - {name: Google Search Central Blog, type: rss, max_age_hours: 336, url: "https://developers.google.com/search/blog/feed.xml"}
+  # developers.google.com has no other public RSS, so Search Central docs updates, Gemini API docs etc. come via Google News
+  - {name: News - developers.google.com, type: rss, filter: true, max_age_hours: 168, url: "https://news.google.com/rss/search?q=site:developers.google.com+when:7d&hl=en-US&gl=US&ceid=US:en"}
   - {name: Ahrefs Blog, type: rss, url: "https://ahrefs.com/blog/feed/"}
   - {name: Semrush Blog, type: rss, url: "https://www.semrush.com/blog/feed/"}
   - {name: Moz Blog, type: rss, url: "https://moz.com/posts/rss/blog"}

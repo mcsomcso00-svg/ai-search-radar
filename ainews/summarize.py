@@ -62,12 +62,17 @@ def _extract_obj(text):
     return json.loads(m.group(0))
 
 
-def _select_items(conn, section, days, limit, min_score):
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+def _select_items(conn, section, days, limit, min_score, start=None, end=None):
+    if start:  # a fixed calendar window, e.g. one past month
+        lo, hi = start, end
+    else:
+        lo = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+        hi = "9999-12-31 00:00:00"
     return conn.execute(
         "SELECT * FROM items WHERE analyzed=1 AND section=? AND score>=? "
-        "AND datetime(COALESCE(published, fetched_at)) >= datetime(?) ORDER BY score DESC, id DESC LIMIT ?",
-        (section, min_score, cutoff, limit),
+        "AND datetime(COALESCE(published, fetched_at)) >= datetime(?) "
+        "AND datetime(COALESCE(published, fetched_at)) < datetime(?) ORDER BY score DESC, id DESC LIMIT ?",
+        (section, min_score, lo, hi, limit),
     ).fetchall()
 
 
@@ -97,7 +102,7 @@ def _clean_refs(obj, valid):
 def _section(conn, call, section, period, cfg, cov):
     # search items are scarcer, so allow one point lower
     min_score = cfg["min_score"] - (1 if section == "search" else 0)
-    items = _select_items(conn, section, cfg["days"], cfg["limit"], min_score)
+    items = _select_items(conn, section, cfg["days"], cfg["limit"], min_score, cfg.get("start"), cfg.get("end"))
     if len(items) < 3:
         print(f"  [skip] {period}/{section}: only {len(items)} qualifying items")
         return None
@@ -123,9 +128,27 @@ def _section(conn, call, section, period, cfg, cov):
     return obj
 
 
-def generate(conn, period):
-    cfg = PERIODS[period]
-    cov = min(cfg["days"], _coverage_days(conn))
+def _month_cfg(conn, month):
+    """Config for summarizing one past calendar month, e.g. '2026-11'."""
+    first = datetime.strptime(month + "-01", "%Y-%m-%d")
+    nxt = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
+    start, end = first.strftime("%Y-%m-%d 00:00:00"), nxt.strftime("%Y-%m-%d 00:00:00")
+    cfg = dict(PERIODS["monthly"], days=(nxt - first).days, label=f"the month of {month}", start=start, end=end)
+    # coverage = number of distinct days that actually have analyzed items in that month
+    n = conn.execute(
+        "SELECT COUNT(DISTINCT date(COALESCE(published, fetched_at))) FROM items WHERE analyzed=1 "
+        "AND datetime(COALESCE(published, fetched_at)) >= datetime(?) AND datetime(COALESCE(published, fetched_at)) < datetime(?)",
+        (start, end),
+    ).fetchone()[0]
+    return cfg, n
+
+
+def generate(conn, period, month=None):
+    if month:
+        cfg, cov = _month_cfg(conn, month)
+    else:
+        cfg = PERIODS[period]
+        cov = min(cfg["days"], _coverage_days(conn))
     provider = os.getenv("LLM_PROVIDER", "gemini").lower()
     call = _call_gemini if provider == "gemini" else _call_anthropic
     sections = {}
@@ -139,7 +162,7 @@ def generate(conn, period):
         print(f"[skip] {period}: nothing generated")
         return False
     now = datetime.now(HKT)
-    key = now.strftime("%Y-%m") if period == "monthly" else now.strftime("%Y-%m-%d")
+    key = month or (now.strftime("%Y-%m") if period == "monthly" else now.strftime("%Y-%m-%d"))
     data = {
         "period": period,
         "key": key,
@@ -174,7 +197,8 @@ def run(periods):
     conn = db.connect()
     for p in periods:
         try:
-            generate(conn, p)
+            period, _, month = p.partition(":")      # "monthly:2026-11" summarizes that calendar month
+            generate(conn, period, month or None)
         except Exception as ex:
             print(f"[warn] {p} summary failed: {ex}")
     conn.close()

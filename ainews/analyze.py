@@ -7,7 +7,7 @@ import requests
 
 from . import db
 
-BATCH = 10
+BATCH = int(os.getenv("ANALYZE_BATCH", "10"))  # raise for big backfills to use fewer requests
 
 SEARCH_TOPICS = ["SEO", "GEO", "AIO", "AEO", "SXO"]
 AI_TOPICS = ["LLM Updates", "Company News", "AI Products & Tools", "Research", "Policy & Safety", "Other AI"]
@@ -59,7 +59,7 @@ def _call_gemini(prompt):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2, "maxOutputTokens": 16000},
     }
     headers = {"x-goog-api-key": os.environ["GEMINI_API_KEY"], "Content-Type": "application/json"}
     for attempt in range(5):

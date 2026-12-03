@@ -194,6 +194,9 @@ section.sec{margin-bottom:44px}
 .dsep{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;color:var(--cink);padding:8px 2px 4px;border-bottom:2px solid var(--c);margin-top:6px}
 .dsep:first-child{margin-top:0}
 .dsep .dn{font-size:12px;background:var(--soft);color:var(--cink);border-radius:999px;padding:0 8px}
+.datepick{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted);margin-left:4px}
+.datepick input{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 10px;font:inherit;font-size:13px;cursor:pointer;color-scheme:light dark}
+.chips.dates .datepick{flex:none}
 .sec-sort{height:40px;border-radius:10px;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 10px;cursor:pointer}
 @media (max-width:640px){
   .chips.dates{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
@@ -643,8 +646,13 @@ function section(S, all){
 
   // date chips (counts respect the topic filter)
   const topicRows = mine.filter(byTopic);
-  const keys = [...new Set(topicRows.filter(r => r.ts).map(r => dayKey(r.ts)))].sort().reverse().slice(0, 14);
+  const keys = [...new Set(topicRows.filter(r => r.ts).map(r => dayKey(r.ts)))].sort().reverse().slice(0, 7);
   if (specific && !keys.includes(selD)) keys.push(selD);
+  // a date picker reaches any older day that has news
+  const allKeys = [...new Set(mine.filter(r => r.ts).map(r => dayKey(r.ts)))].sort();
+  const picker = allKeys.length > 7
+    ? `<label class="datepick"><span class="zh">選擇日期</span><span class="en">Pick a date</span><input type="date" data-s="${S.id}" min="${allKeys[0]}" max="${allKeys[allKeys.length-1]}" value="${specific ? selD : ''}" aria-label="Pick a date for ${S.en}"></label>`
+    : '';
   const dchips = [
     ['range', '範圍內', 'In range', topicRows.filter(r => inDate(r, 'range')).length],
     ['all', '全部日期', 'All dates', topicRows.length],
@@ -673,7 +681,7 @@ function section(S, all){
         <option value="score" ${sort==='score'?'selected':''}>評分優先 · By score</option>
         <option value="time" ${sort==='time'?'selected':''}>時間優先 · Newest first</option>
       </select></div>
-    <div class="chips dates" role="group" aria-label="${S.en} dates"><span class="chip-label"><span class="zh">日期</span><span class="en">Date</span></span>${dchips}</div>
+    <div class="chips dates" role="group" aria-label="${S.en} dates"><span class="chip-label"><span class="zh">日期</span><span class="en">Date</span></span>${dchips}${picker}</div>
     <div class="chips" role="group" aria-label="${S.en} topics"><span class="chip-label"><span class="zh">主題</span><span class="en">Topic</span></span>${chips}</div>
     <div class="cards">${cards || '<div class="empty"><span class="zh">此條件下沒有文章</span><span class="en">No articles match these filters</span></div>'}</div>
     ${shown.length > lim ? `<button class="more" data-more="${S.id}"><span class="zh">顯示更多（還有 ${shown.length-lim} 篇）</span><span class="en">Show more (${shown.length-lim})</span></button>` : ''}`;
@@ -694,6 +702,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const so = e.target.closest('.sec-sort'); if (so) { state.sort[so.dataset.s] = so.value; state.limit[so.dataset.s] = 12; render(); }
+  const dp = e.target.closest('.datepick input'); if (dp) { state.date[dp.dataset.s] = dp.value || 'range'; state.limit[dp.dataset.s] = 12; render(); }
 });
 setData(D);
 render();
@@ -809,9 +818,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--full', action='store_true', help='larger page (14 days, 900 items) for real browsers')
     ap.add_argument('--out', help='output path (default data/dashboard.html)')
+    ap.add_argument('--days', type=int, help='how many days back to include')
+    ap.add_argument('--cap', type=int, help='maximum number of items')
+    ap.add_argument('--per-day', type=int, help='keep only the top N items per day (small previews that still span many days)')
     args = ap.parse_args()
     out = Path(args.out) if args.out else OUT
-    days, cap = (14, 900) if args.full else (7, 200)
+    days, cap = (60, 2500) if args.full else (7, 200)
+    days, cap = args.days or days, args.cap or cap
     if not DB.exists():
         sys.exit("No database yet. Run: python main.py --collect-only")
     conn = sqlite3.connect(DB)
@@ -846,6 +859,14 @@ def main():
         if row:
             items.append(dict(row))
     conn.close()
+    if args.per_day:
+        seen, kept = {}, []
+        for i in sorted(items, key=lambda x: -(x["score"] or 0)):
+            d = (i["published"] or i["fetched_at"] or "")[:10]
+            seen[d] = seen.get(d, 0) + 1
+            if seen[d] <= args.per_day:
+                kept.append(i)
+        items = kept
     for i in items:  # shorter snippets: analyzed items already have summaries
         i["snippet"] = (i["snippet"] or "")[: 100 if i["analyzed"] else 240]
     with open(ROOT / "sources.yaml", encoding="utf-8") as f:
