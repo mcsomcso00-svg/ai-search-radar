@@ -4,9 +4,10 @@ Usage: python build_dashboard.py
 """
 import argparse
 import json
+import re
 import sqlite3
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -188,6 +189,14 @@ section.sec{margin-bottom:44px}
 .more{display:block;margin:16px auto 0;min-height:44px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
 .more:hover{border-color:var(--c)}
 
+/* chart window */
+.tseg{margin-left:auto;display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:2px}
+.tseg button{border:0;background:transparent;padding:4px 10px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;min-height:30px;white-space:nowrap}
+.tseg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.days.dense{gap:3px}
+.days.dense .day b{display:none}
+.days.dense .day span{font-size:10.5px;white-space:nowrap}
+.days.dense .stack{max-width:none}
 /* archive bar */
 .archive{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;background:var(--surface);border:1px dashed var(--line);border-radius:12px}
 .archive[hidden]{display:none}
@@ -386,7 +395,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
 
   <div class="trends">
     <div class="panel">
-      <h3><svg class="i"><use href="#i-chart"/></svg><span class="zh">每日新增</span><span class="en">Daily volume</span></h3>
+      <h3><svg class="i"><use href="#i-chart"/></svg><span class="zh">每日新增</span><span class="en">Daily volume</span><span class="tseg" role="group" aria-label="Window"><button data-t="7" aria-pressed="false">7天 7d</button><button data-t="30" aria-pressed="false">30天 30d</button><button data-t="all" aria-pressed="true">全部 All</button></span></h3>
       <div class="days" id="days"></div>
       <div class="legend">
         <span><i style="background:var(--search)"></i><span class="zh">搜尋能見度</span><span class="en">Search</span></span>
@@ -394,7 +403,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
       </div>
     </div>
     <div class="panel">
-      <h3><svg class="i"><use href="#i-search"/></svg><span class="zh">熱門關鍵字（點擊搜尋）</span><span class="en">Top keywords</span></h3>
+      <h3><svg class="i"><use href="#i-search"/></svg><span class="zh">熱門關鍵字（點擊搜尋）</span><span class="en">Top keywords</span><span class="tseg" role="group" aria-label="Window"><button data-t="7" aria-pressed="false">7天 7d</button><button data-t="30" aria-pressed="false">30天 30d</button><button data-t="all" aria-pressed="true">全部 All</button></span></h3>
       <div class="kw" id="kw"></div>
     </div>
   </div>
@@ -432,7 +441,7 @@ const SECTIONS = [
    topics:[['LLM Updates','模型更新'],['Company News','公司動態'],['AI Products & Tools','產品與工具'],['Research','研究'],['Policy & Safety','政策與安全'],['Other AI','其他 AI']]},
 ];
 const state = {lang:'both', q:'', range:3, min:0, topic:{search:'', ai:''}, limit:{search:12, ai:12},
-  date:{search:'range', ai:'range'}, sort:{search:'score', ai:'score'}};
+  date:{search:'range', ai:'range'}, sort:{search:'score', ai:'score'}, trend:'all'};
 const HK = 8*3600e3, dayKey = ts => new Date(ts + HK).toISOString().slice(0,10);
 const WD_ZH = ['日','一','二','三','四','五','六'], WD_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function dayLabel(k){
@@ -529,16 +538,21 @@ function kpis(rows){
   ];
   $('kpis').innerHTML = k.map(([c,n,zh,en]) => `<div class="kpi ${c}"><div class="n">${n}</div><div class="l"><span class="zh">${zh}</span><span class="en">${en}</span></div></div>`).join('');
 }
-function days(rows){
-  const m = {};
-  rows.forEach(r => { if(!r.ts) return; const d = dayKey(r.ts).slice(5); (m[d] ||= {s:0,a:0})[r.section==='search'?'s':'a']++; });
-  const ks = Object.keys(m).sort().slice(-7);
-  const mx = Math.max(1, ...ks.map(k => m[k].s + m[k].a));
-  $('days').innerHTML = ks.map(k => {
-    const t = m[k].s + m[k].a;
-    return `<div class="day" tabindex="0" role="img" data-d="${k}" data-s="${m[k].s}" data-a="${m[k].a}" aria-label="${k}: Search ${m[k].s}, AI ${m[k].a}"><b>${t}</b><div class="stack" style="height:${t/mx*78}%"><i class="a" style="height:${m[k].a/t*100}%"></i><i class="s" style="height:${m[k].s/t*100}%"></i></div><span>${k}</span></div>`;
+function trendKeys(){
+  const ks = Object.keys((D.stats && D.stats.days) || {}).sort();
+  return state.trend === 'all' ? ks : ks.slice(-(+state.trend));
+}
+function days(){
+  const st = (D.stats && D.stats.days) || {}, ks = trendKeys();
+  const mx = Math.max(1, ...ks.map(k => st[k].s + st[k].a));
+  const dense = ks.length > 14, step = Math.ceil(ks.length / 8);
+  $('days').classList.toggle('dense', dense);
+  $('days').innerHTML = ks.map((k, i) => {
+    const s = st[k].s, a = st[k].a, t = s + a, label = !dense || i % step === 0 || i === ks.length - 1 ? k.slice(5) : '';
+    return `<div class="day" tabindex="0" role="img" data-d="${k}" data-s="${s}" data-a="${a}" aria-label="${k}: Search ${s}, AI ${a}"><b>${t}</b><div class="stack" style="height:${t/mx*78}%"><i class="a" style="height:${t ? a/t*100 : 0}%"></i><i class="s" style="height:${t ? s/t*100 : 0}%"></i></div><span>${label}</span></div>`;
   }).join('') || '<div class="empty" style="width:100%">—</div>';
 }
+function syncTrend(){ document.querySelectorAll('.tseg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === state.trend))); }
 
 // ---------- custom chart tooltip (replaces the native title tooltip)
 const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role','tooltip'); document.body.appendChild(tip);
@@ -611,10 +625,11 @@ document.getElementById('insTabs').addEventListener('click', e => {
   insRender();
 });
 $('insKey').onchange = e => { ins.key = e.target.value; insRender(); };
-function keywords(rows){
-  const c = D.keywords.map(k => [k, rows.filter(r => ((r.title||'')+' '+(r.snippet||'')).toLowerCase().includes(k.toLowerCase())).length])
-    .filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  const mx = Math.max(1, ...c.map(x=>x[1]));
+function keywords(){
+  const kw = (D.stats && D.stats.kw) || {}, tot = {};
+  trendKeys().forEach(d => Object.entries(kw[d] || {}).forEach(([k, n]) => tot[k] = (tot[k] || 0) + n));
+  const c = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const mx = Math.max(1, ...c.map(x => x[1]));
   $('kw').innerHTML = c.map(([k,n]) => `<button class="kwrow" data-k="${esc(k)}"><span class="kwl">${esc(k)}</span><span class="kwt"><i style="width:${n/mx*100}%"></i></span><span class="kwn">${n}</span></button>`).join('') || '—';
 }
 function card(r){
@@ -654,18 +669,15 @@ function section(S, all){
 
   // date chips (counts respect the topic filter)
   const topicRows = mine.filter(byTopic);
-  const keys = [...new Set(topicRows.filter(r => r.ts).map(r => dayKey(r.ts)))].sort().reverse().slice(0, 7);
-  if (specific && !keys.includes(selD)) keys.push(selD);
   // a date picker reaches any older day that has news
   const allKeys = [...new Set(mine.filter(r => r.ts).map(r => dayKey(r.ts)))].sort();
   const arch = D.archive || [], minKey = [allKeys[0], arch.length ? arch[0].from : null].filter(Boolean).sort()[0];
-  const picker = (allKeys.length > 7 || arch.length)
-    ? `<label class="datepick"><span class="zh">選擇日期</span><span class="en">Pick a date</span><input type="date" data-s="${S.id}" min="${minKey}" max="${allKeys[allKeys.length-1]}" value="${specific ? selD : ''}" aria-label="Pick a date for ${S.en}"></label>`
-    : '';
+  const maxKey = [allKeys[allKeys.length - 1], arch.length ? arch[arch.length - 1].to : null].filter(Boolean).sort().pop() || '';
+  const picker = `<label class="datepick"><span class="zh">選擇日期</span><span class="en">Pick a date</span><input type="date" data-s="${S.id}" min="${minKey || ''}" max="${maxKey}" value="${specific ? selD : ''}" aria-label="Pick a date for ${S.en}"></label>`;
   const dchips = [
     ['range', '範圍內', 'In range', topicRows.filter(r => inDate(r, 'range')).length],
     ['all', '全部日期', 'All dates', topicRows.length],
-  ].concat(keys.map(k => { const [zh, en] = dayLabel(k); return [k, zh, en, topicRows.filter(r => r.ts && dayKey(r.ts) === k).length]; }))
+  ]
     .map(([k, zh, en, n]) => `<button class="chip dchip" data-s="${S.id}" data-d="${esc(k)}" aria-pressed="${selD===k}"><span class="zh">${zh}</span><span class="en">${en}</span><span class="cn">${n}</span></button>`).join('');
 
   // cards, with a date heading per day when sorted by time
@@ -697,7 +709,7 @@ function section(S, all){
 }
 function render(){
   archiveBar();
-  kpis(base()); days(base()); keywords(base());   // overview follows the global range
+  kpis(base()); days(); keywords();   // cards follow the global range; chart and keywords have their own window
   const all = baseAll();                           // sections apply their own date filter
   SECTIONS.forEach(S => section(S, all));
 }
@@ -705,6 +717,7 @@ $('q').oninput = e => { state.q = e.target.value; render(); };
 $('range').onchange = e => { state.range = +e.target.value; render(); };
 $('minscore').onchange = e => { state.min = +e.target.value; render(); };
 document.addEventListener('click', e => {
+  const tb = e.target.closest('.tseg button'); if (tb) { state.trend = tb.dataset.t; syncTrend(); days(); keywords(); return; }
   const dc = e.target.closest('.dchip'); if (dc) { state.date[dc.dataset.s] = dc.dataset.d; state.limit[dc.dataset.s] = 12; render(); return; }
   const c = e.target.closest('.chip'); if (c) { state.topic[c.dataset.s] = c.dataset.t; state.limit[c.dataset.s] = 12; render(); return; }
   const m = e.target.closest('[data-more]'); if (m) { state.limit[m.dataset.more] += 12; render(); return; }
@@ -864,6 +877,45 @@ insRender();
 """
 
 
+SEARCH_RE = re.compile(r"\b(seo|geo|aeo|sxo|aio)\b|ai overview|ai mode|generative engine|core update|search console|serp|backlink|schema|google search|ranking|organic", re.I)
+
+
+def hk_day(ts):
+    """Hong Kong calendar day (YYYY-MM-DD) of a stored timestamp."""
+    if not ts:
+        return None
+    try:
+        dt = datetime.fromisoformat(ts.replace("Z", "+00:00").replace(" ", "T", 1))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return (dt + timedelta(hours=8)).strftime("%Y-%m-%d")
+    except ValueError:
+        return ts[:10] if len(ts) >= 10 else None
+
+
+def build_stats(conn, keywords):
+    """Per-day article counts (Search vs AI) and per-day keyword counts over the whole database."""
+    kws = [k.lower() for k in keywords]
+    days, kw = {}, {}
+    for r in conn.execute("SELECT published, fetched_at, title, snippet, section, analyzed FROM items "
+                          "WHERE NOT (analyzed=1 AND section='other')"):
+        day = hk_day(r["published"] or r["fetched_at"])
+        if not day:
+            continue
+        text = ((r["title"] or "") + " " + (r["snippet"] or "")).lower()
+        if r["analyzed"] and r["section"] in ("search", "ai"):
+            section = r["section"]
+        else:
+            section = "search" if SEARCH_RE.search(text) else "ai"
+        d = days.setdefault(day, {"s": 0, "a": 0})
+        d["s" if section == "search" else "a"] += 1
+        for k in kws:
+            if k in text:
+                kd = kw.setdefault(day, {})
+                kd[k] = kd.get(k, 0) + 1
+    return {"days": days, "kw": kw}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--full', action='store_true', help='larger page (14 days, 900 items) for real browsers')
@@ -943,7 +995,11 @@ def main():
     with open(ROOT / "sources.yaml", encoding="utf-8") as f:
         keywords = yaml.safe_load(f).get("keywords", [])
     generated = datetime.now().strftime("%Y-%m-%d %H:%M")
-    data = {"items": items, "keywords": keywords, "summaries": summaries, "generated": generated, "archive": archive}
+    sconn = sqlite3.connect(DB)
+    sconn.row_factory = sqlite3.Row
+    stats = build_stats(sconn, keywords)
+    sconn.close()
+    data = {"items": items, "keywords": keywords, "summaries": summaries, "generated": generated, "archive": archive, "stats": stats}
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = (TEMPLATE.replace("__DATA__", payload)
             .replace("__GENERATED__", generated)
