@@ -122,7 +122,6 @@ select{height:44px;border-radius:12px;border:1px solid var(--line);background:va
 .stack .s{background:var(--search)} .stack .a{background:var(--ai)}
 .day b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:12px}
 .day{cursor:default;border-radius:8px;transition:opacity .15s}
-.days:hover .day:not(:hover):not(:focus-visible){opacity:.45}
 .day:hover .stack,.day:focus-visible .stack{filter:brightness(1.12);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--muted)}
 .tip{position:fixed;z-index:60;pointer-events:none;opacity:0;transform:translate(-50%,4px);transition:opacity .12s,transform .12s;
   background:var(--ink);color:var(--bg);border-radius:10px;padding:9px 12px;min-width:150px;font-size:12.5px;line-height:1.5;
@@ -189,6 +188,34 @@ section.sec{margin-bottom:44px}
 .more{display:block;margin:16px auto 0;min-height:44px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
 .more:hover{border-color:var(--c)}
 
+/* daily volume chart (svg) */
+.chart-sum{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.chart-sum b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700}
+.chart-sum .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+.chartbox{position:relative;height:250px}
+.chartbox svg{display:block;overflow:visible}
+.chartbox .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.chartbox .gl.g0{stroke-dasharray:none;stroke:color-mix(in srgb,var(--muted) 45%,transparent)}
+.chartbox .ytick,.chartbox .xtick{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.chartbox .bs{fill:var(--search)}
+.chartbox .ba{fill:var(--ai)}
+.chartbox .hl{fill:var(--ink);opacity:0;transition:opacity .12s}
+.chartbox .hl.on{opacity:.07}
+.chartbox .ma{fill:none;stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+.chartbox .hit{fill:transparent;cursor:pointer;outline:none}
+.ctip{position:absolute;left:0;top:0;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  box-shadow:0 12px 30px rgba(15,23,42,.18);font-size:12.5px;line-height:1.55;min-width:180px;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;z-index:5}
+.ctip.on{opacity:1;transform:none}
+.ctip .th{font-weight:700;margin-bottom:4px}
+.ctip .th .en{color:var(--muted);font-weight:500;margin-left:6px}
+.ctip .tr{display:flex;align-items:center;gap:8px}
+.ctip .tr i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.ctip .tr .en{color:var(--muted)}
+.ctip .tr b{margin-left:auto;padding-left:16px;font-variant-numeric:tabular-nums}
+.ctip .tt{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}
+.legend .lg-ma{width:16px;height:0;border-top:2px dashed var(--warn);border-radius:0;display:inline-block}
+#maLegend[hidden]{display:none}
+@media (max-width:480px){.chartbox{height:210px}}
 /* chart window */
 .tseg{margin-left:auto;display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:2px}
 .tseg button{border:0;background:transparent;padding:4px 10px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;min-height:30px;white-space:nowrap}
@@ -396,10 +423,12 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
   <div class="trends">
     <div class="panel">
       <h3><svg class="i"><use href="#i-chart"/></svg><span class="zh">每日新增</span><span class="en">Daily volume</span><span class="tseg" role="group" aria-label="Window"><button data-t="7" aria-pressed="false">7天 7d</button><button data-t="30" aria-pressed="false">30天 30d</button><button data-t="all" aria-pressed="true">全部 All</button></span></h3>
-      <div class="days" id="days"></div>
+      <div class="chart-sum" id="chartSum"></div>
+      <div class="chartbox" id="days"></div>
       <div class="legend">
         <span><i style="background:var(--search)"></i><span class="zh">搜尋能見度</span><span class="en">Search</span></span>
         <span><i style="background:var(--ai)"></i><span class="zh">AI 動態</span><span class="en">AI News</span></span>
+        <span id="maLegend"><i class="lg-ma"></i><span class="zh">7 日平均（合計）</span><span class="en">7-day average (total)</span></span>
       </div>
     </div>
     <div class="panel">
@@ -543,35 +572,80 @@ function trendKeys(){
   return state.trend === 'all' ? ks : ks.slice(-(+state.trend));
 }
 function days(){
-  const st = (D.stats && D.stats.days) || {}, ks = trendKeys();
-  const mx = Math.max(1, ...ks.map(k => st[k].s + st[k].a));
-  const dense = ks.length > 14, step = Math.ceil(ks.length / 8);
-  $('days').classList.toggle('dense', dense);
-  $('days').innerHTML = ks.map((k, i) => {
-    const s = st[k].s, a = st[k].a, t = s + a, label = !dense || i % step === 0 || i === ks.length - 1 ? k.slice(5) : '';
-    return `<div class="day" tabindex="0" role="img" data-d="${k}" data-s="${s}" data-a="${a}" aria-label="${k}: Search ${s}, AI ${a}"><b>${t}</b><div class="stack" style="height:${t/mx*78}%"><i class="a" style="height:${t ? a/t*100 : 0}%"></i><i class="s" style="height:${t ? s/t*100 : 0}%"></i></div><span>${label}</span></div>`;
-  }).join('') || '<div class="empty" style="width:100%">—</div>';
-}
-function syncTrend(){ document.querySelectorAll('.tseg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === state.trend))); }
+  const box = $('days'), st = (D.stats && D.stats.days) || {}, ks = trendKeys();
+  if (!ks.length) { box.innerHTML = '<div class="empty">—</div>'; $('chartSum').innerHTML = ''; return; }
+  const W = Math.max(280, box.clientWidth), H = box.clientHeight || 250;
+  const m = {l: 38, r: 10, t: 14, b: 28}, iw = W - m.l - m.r, ih = H - m.t - m.b, base = m.t + ih;
+  const tot = ks.map(k => st[k].s + st[k].a), top = niceMax(Math.max(...tot));
+  const band = iw / ks.length, bw = Math.max(4, Math.min(30, band * 0.64)), r = Math.min(4, bw / 3);
+  const y = v => base - v / top * ih, cx = i => m.l + band * i + band / 2;
+  let g = '';
+  [0, .25, .5, .75, 1].forEach(f => {                                   // light gridlines + y labels
+    const v = Math.round(top * f), yy = y(v).toFixed(1);
+    g += `<line class="gl${f ? '' : ' g0'}" x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}"/><text class="ytick" x="${m.l - 8}" y="${+yy + 4}" text-anchor="end">${v}</text>`;
+  });
+  const step = ks.length <= 10 ? 1 : ks.length <= 16 ? 2 : 7;
+  ks.forEach((k, i) => {
+    const s = st[k].s, a = st[k].a, x = (cx(i) - bw / 2).toFixed(1);
+    g += `<rect class="hl" data-i="${i}" x="${(m.l + band * i).toFixed(1)}" y="${m.t}" width="${band.toFixed(1)}" height="${ih}" rx="6"/>`;
+    if (a) g += `<path class="ba" d="${roundTop(+x, y(s + a), bw, Math.max(0, y(s) - y(s + a) - (s ? 1.5 : 0)), r)}"/>`;
+    if (s) g += a ? `<rect class="bs" x="${x}" y="${y(s).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - y(s)).toFixed(1)}"/>`
+                  : `<path class="bs" d="${roundTop(+x, y(s), bw, base - y(s), r)}"/>`;
+    if ((ks.length - 1 - i) % step === 0) g += `<text class="xtick" x="${cx(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${+k.slice(5, 7)}/${+k.slice(8)}</text>`;
+  });
+  if (ks.length >= 10) {                                                 // 7-day moving average of the total
+    const pts = ks.map((k, i) => { const w = tot.slice(Math.max(0, i - 6), i + 1); return `${cx(i).toFixed(1)},${y(w.reduce((p, q) => p + q, 0) / w.length).toFixed(1)}`; });
+    g += `<polyline class="ma" points="${pts.join(' ')}"/>`;
+  }
+  ks.forEach((k, i) => { g += `<rect class="hit" tabindex="0" data-i="${i}" x="${(m.l + band * i).toFixed(1)}" y="${m.t}" width="${band.toFixed(1)}" height="${ih}" aria-label="${k}: Search ${st[k].s}, AI ${st[k].a}"/>`; });
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily article volume">${g}</svg><div class="ctip" role="tooltip"></div>`;
+  chart = {ks, st, y, cx, W, box};
 
-// ---------- custom chart tooltip (replaces the native title tooltip)
-const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role','tooltip'); document.body.appendChild(tip);
-function showTip(el){
-  const s = +el.dataset.s, a = +el.dataset.a;
-  tip.innerHTML = `<div class="th">${esc(el.dataset.d)}</div>
+  // summary line
+  const S = ks.reduce((p, k) => p + st[k].s, 0), A = ks.reduce((p, k) => p + st[k].a, 0), T = S + A;
+  const pct = n => T ? Math.round(n / T * 100) : 0;
+  $('chartSum').innerHTML = `<span><span class="zh">${ks.length} 天合計</span><span class="en">${ks.length}-day total</span> <b>${T}</b></span>
+    <span><span class="zh">日均</span><span class="en">Daily avg</span> <b>${Math.round(T / ks.length)}</b></span>
+    <span><i class="sw" style="background:var(--search)"></i><span class="zh">搜尋</span><span class="en">Search</span> <b>${S}</b> (${pct(S)}%)</span>
+    <span><i class="sw" style="background:var(--ai)"></i>AI <b>${A}</b> (${pct(A)}%)</span>`;
+  $('maLegend').hidden = ks.length < 10;
+}
+function niceMax(v){
+  if (v <= 5) return 5;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const f of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (f * p >= v) return f * p;
+  return 10 * p;
+}
+function roundTop(x, y0, w, h, r){
+  r = Math.min(r, w / 2, h);
+  return `M${x.toFixed(1)},${(y0 + h).toFixed(1)}V${(y0 + r).toFixed(1)}Q${x.toFixed(1)},${y0.toFixed(1)} ${(x + r).toFixed(1)},${y0.toFixed(1)}H${(x + w - r).toFixed(1)}Q${(x + w).toFixed(1)},${y0.toFixed(1)} ${(x + w).toFixed(1)},${(y0 + r).toFixed(1)}V${(y0 + h).toFixed(1)}Z`;
+}
+let chart = null, rzT = 0;
+function chartTip(i){
+  if (!chart) return;
+  const {ks, st, y, cx, W, box} = chart, k = ks[i], s = st[k].s, a = st[k].a, t = s + a;
+  box.querySelectorAll('.hl').forEach(h => h.classList.toggle('on', +h.dataset.i === i));
+  const tip = box.querySelector('.ctip'), [zh, en] = dayLabel(k);
+  tip.innerHTML = `<div class="th"><span class="zh">${zh}</span><span class="en">${en}</span></div>
     <div class="tr"><i style="background:var(--search)"></i><span class="zh">搜尋能見度</span><span class="en">Search</span><b>${s}</b></div>
     <div class="tr"><i style="background:var(--ai)"></i><span class="zh">AI 動態</span><span class="en">AI News</span><b>${a}</b></div>
-    <div class="tr tt"><span class="zh">合計</span><span class="en">Total</span><b>${s+a}</b></div>`;
-  const r = el.querySelector('.stack').getBoundingClientRect();
-  const w = tip.offsetWidth, x = Math.min(Math.max(r.left + r.width/2, w/2 + 8), innerWidth - w/2 - 8);
-  tip.style.left = x + 'px'; tip.style.top = (r.top - tip.offsetHeight - 12) + 'px';
+    <div class="tr tt"><span class="zh">合計</span><span class="en">Total</span><b>${t}</b></div>`;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = Math.min(Math.max(cx(i) - tw / 2, 0), W - tw), top = y(t) - th - 12;
+  if (top < 0) {            // tall bar: no room above, so sit beside the bar instead of covering it
+    left = cx(i) + 16 + tw <= W ? cx(i) + 16 : cx(i) - 16 - tw;
+    top = Math.min(Math.max(y(t), 0), box.clientHeight - th);
+  }
+  tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, top) + 'px';
   tip.classList.add('on');
 }
-const hideTip = () => tip.classList.remove('on');
-document.addEventListener('mouseover', e => { const d = e.target.closest('.day'); d ? showTip(d) : hideTip(); });
-document.addEventListener('focusin', e => { const d = e.target.closest('.day'); if (d) showTip(d); });
-document.addEventListener('focusout', hideTip);
-addEventListener('scroll', hideTip, {passive:true});
+function chartTipOff(){ if (!chart) return; chart.box.querySelectorAll('.hl.on').forEach(h => h.classList.remove('on')); const t = chart.box.querySelector('.ctip'); if (t) t.classList.remove('on'); }
+$('days').addEventListener('pointerover', e => { const h = e.target.closest('.hit'); if (h) chartTip(+h.dataset.i); });
+$('days').addEventListener('pointerleave', chartTipOff);
+$('days').addEventListener('focusin', e => { const h = e.target.closest('.hit'); if (h) chartTip(+h.dataset.i); });
+$('days').addEventListener('focusout', chartTipOff);
+new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { if (D && D.stats) days(); }, 120); }).observe($('days'));
+function syncTrend(){ document.querySelectorAll('.tseg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === state.trend))); }
 
 // ---------- insights (daily / weekly / monthly summaries)
 const ins = {period:'daily', key:null};
