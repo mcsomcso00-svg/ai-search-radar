@@ -188,6 +188,19 @@ section.sec{margin-bottom:44px}
 .more{display:block;margin:16px auto 0;min-height:44px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
 .more:hover{border-color:var(--c)}
 
+/* per-section date filter */
+.chip-label{display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;color:var(--muted);min-width:34px}
+.chips.dates{margin-bottom:10px}
+.dsep{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;color:var(--cink);padding:8px 2px 4px;border-bottom:2px solid var(--c);margin-top:6px}
+.dsep:first-child{margin-top:0}
+.dsep .dn{font-size:12px;background:var(--soft);color:var(--cink);border-radius:999px;padding:0 8px}
+.sec-sort{height:40px;border-radius:10px;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 10px;cursor:pointer}
+@media (max-width:640px){
+  .chips.dates{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+  .chips.dates .chip,.chips.dates .chip-label{flex:none}
+  .sec-head .ct{margin-left:0}
+  .sec-sort{width:100%}
+}
 /* two-section insights */
 .isec{margin-bottom:28px}
 .isec.s{--c:var(--search);--soft:var(--search-soft);--cink:var(--search-ink)}
@@ -352,7 +365,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:20px}
     <label class="search"><svg class="i"><use href="#i-search"/></svg>
       <input id="q" type="search" placeholder="搜尋標題、內容、網址或來源 Search title, text, URL or source…" aria-label="Search">
     </label>
-    <select id="range" aria-label="Date range">
+    <select id="range" aria-label="Overview date range" title="整體範圍：統計卡、圖表與各區塊的「範圍內」 / Overview range, also used by each section's In range">
       <option value="1">24h</option><option value="3" selected>3d</option><option value="7">7d</option><option value="0">All</option>
     </select>
     <select id="minscore" aria-label="Minimum score">
@@ -407,7 +420,15 @@ const SECTIONS = [
   {id:'ai', cls:'a', zh:'AI 動態', en:'AI News', desc:'LLM · Company · Tools · Research · Policy',
    topics:[['LLM Updates','模型更新'],['Company News','公司動態'],['AI Products & Tools','產品與工具'],['Research','研究'],['Policy & Safety','政策與安全'],['Other AI','其他 AI']]},
 ];
-const state = {lang:'both', q:'', range:3, min:0, topic:{search:'', ai:''}, limit:{search:12, ai:12}};
+const state = {lang:'both', q:'', range:3, min:0, topic:{search:'', ai:''}, limit:{search:12, ai:12},
+  date:{search:'range', ai:'range'}, sort:{search:'score', ai:'score'}};
+const HK = 8*3600e3, dayKey = ts => new Date(ts + HK).toISOString().slice(0,10);
+const WD_ZH = ['日','一','二','三','四','五','六'], WD_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function dayLabel(k){
+  const w = new Date(k + 'T00:00:00Z').getUTCDay(), md = k.slice(5);
+  const today = dayKey(Date.now()), yest = dayKey(Date.now() - 864e5);
+  return k === today ? [`今天 ${md}`, `Today ${md}`] : k === yest ? [`昨天 ${md}`, `Yesterday ${md}`] : [`${md} 週${WD_ZH[w]}`, `${md} ${WD_EN[w]}`];
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const icon = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
@@ -471,14 +492,16 @@ if (!analyzedCount) {
 }
 
 // ---------- filters
-function base(){
-  const now = Date.now();
+function matches(i){
   const q = state.q.trim().toLowerCase();
-  return items.filter(i =>
-    (!state.range || q || now - i.ts <= state.range*864e5 || !i.ts) &&
-    (i.guessed || (i.score||0) >= state.min) &&
-    (!q || ((i.title||'')+' '+(i.title_zh||'')+' '+(i.snippet||'')+' '+(i.summary_zh||'')+' '+(i.summary_en||'')+' '+(i.url||'')+' '+(i.source||'')).toLowerCase().includes(q)));
+  return (i.guessed || (i.score||0) >= state.min) &&
+    (!q || ((i.title||'')+' '+(i.title_zh||'')+' '+(i.snippet||'')+' '+(i.summary_zh||'')+' '+(i.summary_en||'')+' '+(i.url||'')+' '+(i.source||'')).toLowerCase().includes(q));
 }
+function base(){
+  const now = Date.now(), q = state.q.trim();
+  return items.filter(i => (!state.range || q || now - i.ts <= state.range*864e5 || !i.ts) && matches(i));
+}
+const baseAll = () => items.filter(matches);
 
 // ---------- renders
 function kpis(rows){
@@ -497,7 +520,7 @@ function kpis(rows){
 }
 function days(rows){
   const m = {};
-  rows.forEach(r => { if(!r.ts) return; const d = new Date(r.ts).toISOString().slice(5,10); (m[d] ||= {s:0,a:0})[r.section==='search'?'s':'a']++; });
+  rows.forEach(r => { if(!r.ts) return; const d = dayKey(r.ts).slice(5); (m[d] ||= {s:0,a:0})[r.section==='search'?'s':'a']++; });
   const ks = Object.keys(m).sort().slice(-7);
   const mx = Math.max(1, ...ks.map(k => m[k].s + m[k].a));
   $('days').innerHTML = ks.map(k => {
@@ -585,7 +608,7 @@ function keywords(rows){
 }
 function card(r){
   const sc = r.score || 0, pips = Array.from({length:5}, (_,i) => `<i class="${sc >= (i+1)*2 ? 'on':''}"></i>`).join('');
-  const d = r.ts ? new Date(r.ts).toISOString().slice(0,10) : '';
+  const d = r.ts ? dayKey(r.ts) : '';
   const zhT = r.title_zh || r.title, hasBoth = r.title_zh && r.title_zh !== r.title;
   return `<article class="card">
     <div class="meta"><span class="tag">${esc(r.topic)}</span>${r.guessed ? '<span>·</span><span class="zh">未分析</span><span class="en">unanalyzed</span>' : ''}
@@ -596,35 +619,81 @@ function card(r){
     <div class="foot"><span>${esc(r.source)} · ${d}</span><a class="open" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="zh">閱讀原文</span><span class="en">Read</span>${icon('link')}</a></div>
   </article>`;
 }
-function section(S, rows){
-  const mine = rows.filter(r => r.section === S.id);
-  const sel = state.topic[S.id];
-  const shown = mine.filter(r => !sel || r.topic === sel)
-    .sort((a,b) => (b.score||0)-(a.score||0) || b.ts-a.ts);
+function section(S, all){
+  const q = state.q.trim().toLowerCase(), now = Date.now();
+  const mine = all.filter(r => r.section === S.id);
+  const selT = state.topic[S.id], selD = state.date[S.id], sort = state.sort[S.id];
+  const specific = selD !== 'range' && selD !== 'all';
+  const inDate = (r, d) => d === 'all' ? true
+    : d === 'range' ? (!state.range || q || !r.ts || now - r.ts <= state.range*864e5)
+    : !!r.ts && dayKey(r.ts) === d;
+  const byTopic = r => !selT || r.topic === selT;
+  const byDate = r => inDate(r, selD);
+  const shown = mine.filter(r => byTopic(r) && byDate(r)).sort(sort === 'time'
+    ? (a,b) => b.ts - a.ts
+    : (a,b) => (b.score||0) - (a.score||0) || b.ts - a.ts);
   const lim = state.limit[S.id];
+
+  // topic chips (counts respect the date filter)
+  const dated = mine.filter(byDate);
   const chips = [['', '全部','All']].concat(S.topics.map(t => [t[0], t[1], t[0]])).map(([k,zh,en]) => {
-    const n = k ? mine.filter(r=>r.topic===k).length : mine.length;
-    return `<button class="chip" data-s="${S.id}" data-t="${esc(k)}" aria-pressed="${sel===k}"><span class="zh">${k?esc(k)+' '+esc(zh):zh}</span><span class="en">${k?esc(k):en}</span><span class="cn">${n}</span></button>`;
+    const n = k ? dated.filter(r => r.topic === k).length : dated.length;
+    return `<button class="chip" data-s="${S.id}" data-t="${esc(k)}" aria-pressed="${selT===k}"><span class="zh">${k?esc(k)+' '+esc(zh):zh}</span><span class="en">${k?esc(k):en}</span><span class="cn">${n}</span></button>`;
   }).join('');
+
+  // date chips (counts respect the topic filter)
+  const topicRows = mine.filter(byTopic);
+  const keys = [...new Set(topicRows.filter(r => r.ts).map(r => dayKey(r.ts)))].sort().reverse().slice(0, 14);
+  if (specific && !keys.includes(selD)) keys.push(selD);
+  const dchips = [
+    ['range', '範圍內', 'In range', topicRows.filter(r => inDate(r, 'range')).length],
+    ['all', '全部日期', 'All dates', topicRows.length],
+  ].concat(keys.map(k => { const [zh, en] = dayLabel(k); return [k, zh, en, topicRows.filter(r => r.ts && dayKey(r.ts) === k).length]; }))
+    .map(([k, zh, en, n]) => `<button class="chip dchip" data-s="${S.id}" data-d="${esc(k)}" aria-pressed="${selD===k}"><span class="zh">${zh}</span><span class="en">${en}</span><span class="cn">${n}</span></button>`).join('');
+
+  // cards, with a date heading per day when sorted by time
+  let cards = '', last = null;
+  shown.slice(0, lim).forEach(r => {
+    if (sort === 'time' && !specific) {
+      const k = r.ts ? dayKey(r.ts) : '';
+      if (k !== last) {
+        last = k;
+        const [zh, en] = k ? dayLabel(k) : ['日期不明', 'Unknown date'];
+        const n = shown.filter(x => (x.ts ? dayKey(x.ts) : '') === k).length;
+        cards += `<div class="dsep"><span class="zh">${zh}</span><span class="en">${en}</span><span class="dn">${n}</span></div>`;
+      }
+    }
+    cards += card(r);
+  });
+
   $(S.id).innerHTML = `
     <div class="sec-head"><div><h2 id="h-${S.id}"><span class="zh">${S.zh}</span><span class="en sub">${S.en}</span></h2><p>${S.desc}</p></div>
-      <span class="ct">${shown.length}</span></div>
-    <div class="chips" role="group" aria-label="${S.en} topics">${chips}</div>
-    <div class="cards">${shown.slice(0,lim).map(card).join('') || '<div class="empty"><span class="zh">此範圍內沒有文章</span><span class="en">No articles in this range</span></div>'}</div>
+      <span class="ct">${shown.length}</span>
+      <select class="sec-sort" data-s="${S.id}" aria-label="Sort ${S.en}">
+        <option value="score" ${sort==='score'?'selected':''}>評分優先 · By score</option>
+        <option value="time" ${sort==='time'?'selected':''}>時間優先 · Newest first</option>
+      </select></div>
+    <div class="chips dates" role="group" aria-label="${S.en} dates"><span class="chip-label"><span class="zh">日期</span><span class="en">Date</span></span>${dchips}</div>
+    <div class="chips" role="group" aria-label="${S.en} topics"><span class="chip-label"><span class="zh">主題</span><span class="en">Topic</span></span>${chips}</div>
+    <div class="cards">${cards || '<div class="empty"><span class="zh">此條件下沒有文章</span><span class="en">No articles match these filters</span></div>'}</div>
     ${shown.length > lim ? `<button class="more" data-more="${S.id}"><span class="zh">顯示更多（還有 ${shown.length-lim} 篇）</span><span class="en">Show more (${shown.length-lim})</span></button>` : ''}`;
 }
 function render(){
-  const rows = base();
-  kpis(rows); days(rows); keywords(rows);
-  SECTIONS.forEach(S => section(S, rows));
+  kpis(base()); days(base()); keywords(base());   // overview follows the global range
+  const all = baseAll();                           // sections apply their own date filter
+  SECTIONS.forEach(S => section(S, all));
 }
 $('q').oninput = e => { state.q = e.target.value; render(); };
 $('range').onchange = e => { state.range = +e.target.value; render(); };
 $('minscore').onchange = e => { state.min = +e.target.value; render(); };
 document.addEventListener('click', e => {
+  const dc = e.target.closest('.dchip'); if (dc) { state.date[dc.dataset.s] = dc.dataset.d; state.limit[dc.dataset.s] = 12; render(); return; }
   const c = e.target.closest('.chip'); if (c) { state.topic[c.dataset.s] = c.dataset.t; state.limit[c.dataset.s] = 12; render(); return; }
   const m = e.target.closest('[data-more]'); if (m) { state.limit[m.dataset.more] += 12; render(); return; }
   const k = e.target.closest('.kwrow'); if (k) { state.q = k.dataset.k; $('q').value = k.dataset.k; render(); $('search').scrollIntoView(); }
+});
+document.addEventListener('change', e => {
+  const so = e.target.closest('.sec-sort'); if (so) { state.sort[so.dataset.s] = so.value; state.limit[so.dataset.s] = 12; render(); }
 });
 setData(D);
 render();
@@ -742,7 +811,7 @@ def main():
     ap.add_argument('--out', help='output path (default data/dashboard.html)')
     args = ap.parse_args()
     out = Path(args.out) if args.out else OUT
-    days, cap = (14, 900) if args.full else (7, 270)
+    days, cap = (14, 900) if args.full else (7, 200)
     if not DB.exists():
         sys.exit("No database yet. Run: python main.py --collect-only")
     conn = sqlite3.connect(DB)
