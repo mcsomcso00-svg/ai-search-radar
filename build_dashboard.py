@@ -655,7 +655,7 @@ function insRender(){
   const S = list.find(s => s.key === ins.key).data;
   const limited = S.coverage_days < S.window_days;
   const pz = ({daily:'每日',weekly:'每週',monthly:'每月'})[S.period];
-  $('insMeta').innerHTML = `<span class="zh">涵蓋 ${S.coverage_days} 天資料 · ${S.item_count} 篇來源 · 產生於 ${esc(S.generated_at)}</span><span class="en"> ${S.coverage_days} day(s) of data · ${S.item_count} sources · generated ${esc(S.generated_at)}</span>`;
+  $('insMeta').innerHTML = `<span class="zh">涵蓋 ${S.coverage_days} 天資料 · ${S.item_count} 篇來源 · 產生於 ${esc(S.generated_at)} (UTC+8)</span><span class="en"> ${S.coverage_days} day(s) of data · ${S.item_count} sources · generated ${esc(S.generated_at)} (UTC+8)</span>`;
   const note = limited ? `<div class="notice" style="margin:0 0 14px"><svg class="i"><use href="#i-alert"/></svg><div><span class="zh">注意：資料庫目前只有 ${S.coverage_days} 天的歷史資料，此${pz}摘要的時間範圍有限。</span><span class="en sub">Note: only ${S.coverage_days} day(s) of history are available, so this ${S.period} view covers a limited window.</span></div></div>` : '';
   $('insBody').innerHTML = note + ['search','ai'].map(id => secBlock(id, (S.sections||{})[id])).join('');
 }
@@ -1059,7 +1059,8 @@ def main():
         i["snippet"] = (i["snippet"] or "")[: 100 if i["analyzed"] else 240]
     with open(ROOT / "sources.yaml", encoding="utf-8") as f:
         keywords = yaml.safe_load(f).get("keywords", [])
-    generated = datetime.now().strftime("%Y-%m-%d %H:%M")
+    # always Hong Kong time, labelled, whether built locally or on GitHub (which runs in UTC)
+    generated = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M") + " (UTC+8)"
     sconn = sqlite3.connect(DB)
     sconn.row_factory = sqlite3.Row
     stats = build_stats(sconn, keywords)
